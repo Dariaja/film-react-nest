@@ -1,34 +1,40 @@
-import { Inject, Module, OnModuleDestroy } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { Connection, createConnection } from 'mongoose';
-import { AppConfig, configProvider } from '../app.config.provider';
-
-export const DATABASE_CONNECTION = 'DATABASE_CONNECTION';
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { Film } from '../films/entities/film.entity';
+import { Schedule } from '../films/entities/schedule.entity';
 
 @Module({
-  imports: [ConfigModule],
-  providers: [
-    configProvider,
-    {
-      provide: DATABASE_CONNECTION,
-      inject: ['CONFIG'],
-      useFactory: (config: AppConfig): Promise<Connection> => {
-        if (config.database.driver !== 'mongodb') {
-          throw new Error('DATABASE_DRIVER должен быть mongodb');
+  imports: [
+    TypeOrmModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+
+      useFactory: (config: ConfigService): TypeOrmModuleOptions => {
+        if (config.getOrThrow<string>('DATABASE_DRIVER') !== 'postgres') {
+          throw new Error('DATABASE_DRIVER должен быть postgres');
         }
 
-        return createConnection(config.database.url).asPromise();
-      },
-    },
-  ],
-  exports: [DATABASE_CONNECTION],
-})
-export class DatabaseModule implements OnModuleDestroy {
-  constructor(
-    @Inject(DATABASE_CONNECTION) private readonly connection: Connection,
-  ) {}
+        const url = new URL(config.getOrThrow<string>('DATABASE_URL'));
 
-  async onModuleDestroy(): Promise<void> {
-    await this.connection.close();
-  }
-}
+        url.username = config.getOrThrow<string>('DATABASE_USERNAME');
+
+        url.password = config.getOrThrow<string>('DATABASE_PASSWORD');
+
+        return {
+          type: 'postgres',
+          url: url.toString(),
+          autoLoadEntities: true,
+          synchronize: config.get<string>('NODE_ENV') !== 'production',
+          uuidExtension: 'pgcrypto',
+          installExtensions: false,
+        };
+      },
+    }),
+
+    TypeOrmModule.forFeature([Film, Schedule]),
+  ],
+
+  exports: [TypeOrmModule],
+})
+export class DatabaseModule {}
