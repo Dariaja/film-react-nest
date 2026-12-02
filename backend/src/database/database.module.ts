@@ -25,7 +25,8 @@ import { Schedule } from '../films/entities/schedule.entity';
           type: 'postgres',
           url: url.toString(),
           autoLoadEntities: true,
-          synchronize: false,
+          synchronize: config.get<string>('NODE_ENV') !== 'production',
+          uuidExtension: 'pgcrypto',
           installExtensions: false,
         };
       },

@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS public.films (
-    id uuid PRIMARY KEY,
+    id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
     rating double precision NOT NULL,
     director varchar NOT NULL,
     tags text NOT NULL,

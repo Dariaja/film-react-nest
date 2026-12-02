@@ -1,10 +1,16 @@
-import { Column, Entity, OneToMany, PrimaryColumn, Relation } from 'typeorm';
+import {
+  Column,
+  Entity,
+  OneToMany,
+  PrimaryGeneratedColumn,
+  Relation,
+} from 'typeorm';
 import { FilmDto } from '../dto/films.dto';
 import { Schedule } from './schedule.entity';
 
 @Entity('films')
 export class Film implements FilmDto {
-  @PrimaryColumn('uuid')
+  @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column('double precision')

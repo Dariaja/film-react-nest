@@ -3,7 +3,7 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
-  PrimaryColumn,
+  PrimaryGeneratedColumn,
   Relation,
 } from 'typeorm';
 import { ScheduleDto } from '../dto/films.dto';
@@ -11,7 +11,7 @@ import { Film } from './film.entity';
 
 @Entity('schedules')
 export class Schedule implements ScheduleDto {
-  @PrimaryColumn('uuid')
+  @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column('varchar')
