@@ -1,10 +1,20 @@
-import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  LoggerService,
+  ValidationPipe,
+} from '@nestjs/common';
+
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
+
 import { AppModule } from './app.module';
+import { APP_LOGGER } from './logger/logger.module';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    bufferLogs: true,
+  });
+
   const config = app.get(ConfigService);
 
   app.setGlobalPrefix(config.getOrThrow<string>('API_PREFIX'));
@@ -13,6 +23,7 @@ async function bootstrap(): Promise<void> {
     new ValidationPipe({
       whitelist: true,
       transform: true,
+
       exceptionFactory: () =>
         new BadRequestException({
           error: 'Некорректные данные запроса',
@@ -25,6 +36,9 @@ async function bootstrap(): Promise<void> {
   });
 
   const port = Number(config.getOrThrow<string>('PORT'));
+
+  app.useLogger(app.get<LoggerService>(APP_LOGGER));
+
   await app.listen(port);
 }
 
