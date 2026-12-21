@@ -3,6 +3,7 @@ name: Publish Film images
 on:
   push:
     branches:
+      - main
       - deploy
   workflow_dispatch:
 
@@ -28,9 +29,20 @@ jobs:
         working-directory: backend
         run: npm ci
 
+      - name: Lint backend
+        working-directory: backend
+        run: npx --no-install eslint "{src,test}/**/*.ts"
+
       - name: Run unit tests
         working-directory: backend
         run: npm test -- --runInBand
+
+      - name: Run HTTP tests
+        working-directory: backend
+        run: npm run test:e2e -- --runInBand
+
+      - name: Check Compose settings
+        run: docker compose --env-file .env.example config --quiet
 
   publish:
     needs: test
