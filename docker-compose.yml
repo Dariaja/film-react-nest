@@ -1,0 +1,91 @@
+services:
+  frontend:
+    build: ./frontend
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER}/film-react-nest-frontend:${IMAGE_TAG:-latest}
+    restart: "on-failure:3"
+    volumes:
+      - frontend_dist:/output
+
+  backend:
+    build: ./backend
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER}/film-react-nest-backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: "${PORT:-3000}"
+      API_PREFIX: ${API_PREFIX:-api/afisha}
+      CORS_ORIGIN: ${CORS_ORIGIN:?Set CORS_ORIGIN}
+      STATIC_ROOT: ${STATIC_ROOT:-public/content/afisha}
+      STATIC_PREFIX: ${STATIC_PREFIX:-/content/afisha}
+      DATABASE_DRIVER: ${DATABASE_DRIVER:-postgres}
+      DATABASE_URL: ${DATABASE_URL:-postgres://database:5432/films}
+      DATABASE_USERNAME: ${DATABASE_USERNAME:?Set DATABASE_USERNAME}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+
+    depends_on:
+      database:
+        condition: service_healthy
+
+  nginx:
+    build: ./nginx
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER}/film-react-nest-nginx:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+
+    ports:
+      - "80:80"
+
+    volumes:
+      - frontend_dist:/usr/share/nginx/html:ro
+
+    depends_on:
+      frontend:
+        condition: service_completed_successfully
+      backend:
+        condition: service_started
+        restart: true
+
+  database:
+    image: postgres:16
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-films}
+      POSTGRES_USER: ${DATABASE_USERNAME:?Set DATABASE_USERNAME}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+
+    networks:
+      default:
+        aliases: [db]
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/test/prac.init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./backend/test/prac.films.sql:/docker-entrypoint-initdb.d/02-films.sql:ro
+      - ./backend/test/prac.shedules.sql:/docker-entrypoint-initdb.d/03-schedules.sql:ro
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    restart: unless-stopped
+
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:?Set PGADMIN_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?Set PGADMIN_PASSWORD}
+
+    ports:
+      - "127.0.0.1:8080:80"
+
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+volumes:
+  frontend_dist:
+  postgres_data:
+  pgadmin_data:

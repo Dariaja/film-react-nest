@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS public.films (
 );
 
 CREATE TABLE IF NOT EXISTS public.schedules (
-    id uuid PRIMARY KEY,
+    id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
     daytime varchar NOT NULL,
     hall integer NOT NULL CHECK (hall >= 0),
     rows integer NOT NULL CHECK (rows > 0),

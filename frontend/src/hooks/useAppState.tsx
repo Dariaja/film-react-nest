@@ -1,6 +1,6 @@
 import {ReactNode, Reducer, useCallback, useEffect, useReducer, useRef} from "react";
-import {Actions, appReducer, AppState, initialState, Modals} from "../utils/state.ts";
-import {Contacts, FilmAPI, IFilmAPI, Movie, Session} from "../utils/api.ts";
+import {Actions, appReducer, AppState, initialState, Modals, selectedTickets, ticketKey} from "../utils/state.ts";
+import {Contacts, FilmAPI, IFilmAPI, Movie} from "../utils/api.ts";
 import {API_URL, CDN_URL} from "../utils/constants.ts";
 import {Button} from "../components/Button/Button.tsx";
 
@@ -9,7 +9,7 @@ const flow : Record<Modals, { next: Modals | null, prev: Modals | null }> = {
     'places': { next: 'basket', prev: 'schedule' },
     'basket': { next: 'contacts', prev: 'places' },
     'contacts': { next: 'success', prev: 'basket' },
-    'success': { next: null, prev: 'contacts' }
+    'success': { next: null, prev: null }
 };
 
 export function useAppState() {
@@ -22,11 +22,12 @@ export function useAppState() {
 
     const preview = state.films.find(film => film.id === state.selectedFilm);
     const session = state.schedule.find(session => session.id === state.selectedSession);
+    const selected = selectedTickets(state);
     const basket = state.basket.map(ticket => ({
-        id: `${ticket.row}:${ticket.seat}`,
+        id: ticketKey(ticket),
         place: `${ticket.row} ряд, ${ticket.seat} место`,
         price: `${ticket.price}₽`,
-        session: `${ticket.day} ${ticket.time}`
+        session: `${state.films.find(film => film.id === ticket.film)?.title ?? ''} · ${ticket.day} ${ticket.time}`
     }));
 
     const setFilms = useCallback((items: Movie[]) => {
@@ -42,10 +43,9 @@ export function useAppState() {
     }, []);
 
     const setSelectedFilm = (id: string) => dispatch({ type: 'selectFilm', payload: id });
-    const setCurrentSchedule = (items: Session[]) => dispatch({ type: 'setSchedule', payload: items });
     const selectSession = (id: string) => dispatch({ type: 'selectSession', payload: id });
     const selectPlace = (place: string) => dispatch({ type: 'addToBasket', payload: place });
-    const removeTicket = (place: string) => dispatch({ type: 'removeFromBasket', payload: place });
+    const removeTicket = (key: string) => dispatch({ type: 'removeFromBasket', payload: key });
     const closeModal = () => dispatch({ type: 'closeModal' });
     const setContacts = (contacts: Contacts) => dispatch({ type: 'setContacts', payload: contacts });
 
@@ -70,6 +70,7 @@ export function useAppState() {
     const go = (direction: 'next' | 'prev') => () => {
         if (state.modal) {
             const next = flow[state.modal][direction];
+            if (next === 'places' && !session) return closeModal();
             if (next) dispatch({ type: 'openModal', payload: next });
             else dispatch({ type: 'closeModal' });
         }
@@ -80,12 +81,12 @@ export function useAppState() {
             'schedule': <Button
                 label={"Выбрать места"}
                 onClick={go('next')}
-                disabled={!state.selectedSession}
+                disabled={!session}
             />,
             'places': <Button
                 label={"В корзину"}
                 onClick={go('next')}
-                disabled={state.basket.length === 0}
+                disabled={selected.length === 0}
             />,
             'basket': <Button
                 label={"Оформить заказ"}
@@ -107,11 +108,12 @@ export function useAppState() {
         dispatch({ type: 'openModal', payload: 'basket' });
     };
     const handleOpenFilm = () => {
-        if (state.selectedFilm) {
+        const film = state.selectedFilm;
+        if (film) {
             dispatch({ type: 'clearError' });
 
-            return api.current.getFilmSchedule(state.selectedFilm)
-                .then(setCurrentSchedule)
+            return api.current.getFilmSchedule(film)
+                .then(items => dispatch({ type: 'setSchedule', film, payload: items }))
                 .catch((error: unknown) => {
                     handleApiError(
                         error,
@@ -148,6 +150,7 @@ export function useAppState() {
         data: {
             preview,
             session,
+            selected,
             basket
         },
         handlers: {

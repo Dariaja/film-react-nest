@@ -1,11 +1,6 @@
 import React from "react";
+import type { Contacts } from '../../utils/api.ts';
 import styles from './ContactsForm.module.scss';
-
-
-export type Contacts = {
-    email: string;
-    phone: string;
-};
 
 export type ContactsFormProps = {
     value: Contacts;

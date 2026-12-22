@@ -87,6 +87,8 @@ export interface Session {
     taken: string[];
 }
 
+type ScheduleItem = Omit<Session, 'film' | 'day' | 'time'>;
+
 export interface Ticket {
     film: string;
     session: string;
@@ -133,7 +135,7 @@ export class FilmAPI extends Api implements IFilmAPI {
      * @param id
      */
     async getFilmSchedule(id: string): Promise<Session[]> {
-        const data = await this._get<ApiListResponse<Session>>(
+        const data = await this._get<ApiListResponse<ScheduleItem>>(
             `/films/${id}/schedule`
         );
         return data.items.map((schedule) => {
@@ -167,7 +169,7 @@ export class FilmAPI extends Api implements IFilmAPI {
      * @param order.phone - телефон пользователя
      */
     async orderTickets(order: Order): Promise<OrderResult[]> {
-        const data = await this._post<ApiListResponse<OrderResult>>(
+        const data = await this._post<ApiListResponse<Omit<OrderResult, 'day' | 'time'>>>(
             '/order',
             order
         );

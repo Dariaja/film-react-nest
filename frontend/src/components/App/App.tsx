@@ -16,6 +16,12 @@ import {useAppState} from "../../hooks/useAppState.tsx";
 function App() {
     const { state, data, handlers } = useAppState();
 
+    const headers = {
+        basket: { title: 'Корзина', description: 'Выбранные билеты' },
+        contacts: { title: 'Оформление заказа', description: 'Укажи почту и телефон' },
+        success: { title: 'Заказ', description: '' }
+    };
+
     return (<>
         <Layout isLocked={!!state.modal}>
            <Header counter={state.basket.length} onClick={handlers.handleOpenBasket} />
@@ -38,8 +44,7 @@ function App() {
                 (state.modal === 'schedule')
                     ? <FilmInfo {...data.preview} description={data.preview.about} isCompact={true} />
                     : <ModalHeader
-                        title={data.preview.title}
-                        description={data.preview.about}
+                        {...(state.modal === 'places' ? data.preview : headers[state.modal])}
                         onClick={handlers.go('prev')}
                     />
             }
@@ -54,7 +59,7 @@ function App() {
             {(state.modal === 'places' && data.session) && <SelectPlaces
                 hall={{ rows: data.session.rows, seats: data.session.seats }}
                 taken={data.session.taken}
-                selected={state.basket}
+                selected={data.selected}
                 onSelect={handlers.selectPlace}
             />}
 
