@@ -2,7 +2,15 @@
 
 Киноафиша на React, NestJS и PostgreSQL. Пользователь выбирает фильм и сеанс, видит доступные места и оформляет заказ.
 
-<!-- FILM_PUBLIC_LINKS -->
+## Демонстрация проекта
+
+- [Открыть приложение FILM!](http://film-dariaja.nomorepartiessite.ru/)
+- [API — список фильмов](http://api.film-dariaja.nomorepartiessite.ru/api/afisha/films/)
+
+Приложение развёрнуто на виртуальной машине Yandex Cloud.
+Для запуска сервисов используется Docker Compose.
+Nginx раздаёт статические файлы фронтенда и проксирует запросы к бэкенду.
+Сборка и публикация Docker-образов в GitHub Container Registry автоматизированы с помощью GitHub Actions.
 
 ## Локальный запуск с Docker Compose
 
