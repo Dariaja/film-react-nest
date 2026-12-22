@@ -1,4 +1,4 @@
-import {Contacts, Movie, Session, Ticket} from "./api.ts";
+import type {Contacts, Movie, Session, Ticket} from "./api.ts";
 
 export type Modals = 'schedule' | 'places' | 'basket' | 'contacts' | 'success';
 
@@ -17,7 +17,7 @@ export interface AppState {
 export type Actions =
     | { type: 'setFilms', payload: Movie[] }
     | { type: 'selectFilm', payload: string }
-    | { type: 'setSchedule', payload: Session[] }
+    | { type: 'setSchedule', film: string, payload: Session[] }
     | { type: 'selectSession', payload: string }
     | { type: 'addToBasket', payload: string }
     | { type: 'removeFromBasket', payload: string }
@@ -43,43 +43,44 @@ export const initialState: AppState = {
     isError: false
 };
 
-const addTicket = (state: AppState, key: string): AppState => {
-    const [row, seat] = key.split(':').map(Number);
-    const isExists = state.basket.some(ticket => ticket.row === row && ticket.seat === seat);
-    const session = state.schedule.find(session => session.id === state.selectedSession);
-    if (session) {
-        if (!isExists) {
-            const ticket = {
-                film: state.selectedFilm!,
-                session: state.selectedSession!,
-                daytime: session.daytime,
-                day: session.day,
-                time: session.time,
-                row,
-                seat,
-                price: session.price
-            };
-            return {
-                ...state,
-                basket: [...state.basket, ticket]
-            };
-        } else {
-            return {
-                ...state,
-                basket: state.basket.filter(ticket => ticket.row !== row || ticket.seat !== seat)
-            };
-        }
-    }
-
-    return state;
+export function ticketKey({ film, session, row, seat }: Ticket): string {
+    return [film, session, row, seat].join(':');
 }
 
-const removeTicket = (state: AppState, key: string): AppState => {
-    const [row, seat] = key.split(':').map(Number);
+export function selectedTickets(state: AppState): Ticket[] {
+    return state.basket.filter(ticket =>
+        ticket.film === state.selectedFilm && ticket.session === state.selectedSession
+    );
+}
+
+function removeTicket(state: AppState, key: string): AppState {
     return {
         ...state,
-        basket: state.basket.filter(ticket => ticket.row !== row || ticket.seat !== seat)
+        basket: state.basket.filter(ticket => ticketKey(ticket) !== key)
     };
+}
+
+function toggleTicket(state: AppState, place: string): AppState {
+    const session = state.schedule.find(item => item.id === state.selectedSession);
+    if (!session || session.film !== state.selectedFilm) return state;
+
+    const [row, seat] = place.split(':').map(Number);
+    const ticket: Ticket = {
+        film: session.film,
+        session: session.id,
+        daytime: session.daytime,
+        day: session.day,
+        time: session.time,
+        row,
+        seat,
+        price: session.price
+    };
+    const key = ticketKey(ticket);
+    if (state.basket.some(item => ticketKey(item) === key)) {
+        return removeTicket(state, key);
+    }
+    if (session.taken.includes(place)) return state;
+    return { ...state, basket: [...state.basket, ticket] };
 }
 
 const validateOrder = (state: AppState): AppState => {
@@ -126,25 +127,30 @@ export function appReducer(state: AppState, action: Actions): AppState {
             return {
                 ...state,
                 films: action.payload,
-                selectedFilm: action.payload[0]?.id ?? null
+                selectedFilm: action.payload[0]?.id ?? null,
+                schedule: [],
+                selectedSession: null
             };
         case 'selectFilm':
+            if (state.selectedFilm === action.payload) return state;
             return {
                 ...state,
-                selectedFilm: action.payload
+                selectedFilm: action.payload,
+                schedule: [],
+                selectedSession: null
             };
         case 'setSchedule':
+            if (action.film !== state.selectedFilm) return state;
             return {
                 ...state,
                 schedule: action.payload,
+                selectedSession: action.payload.find(item => item.id === state.selectedSession)?.id ?? null,
                 modal: 'schedule'
             };
         case 'selectSession':
-            return {
-                ...state,
-                selectedSession: action.payload
-            };
-        case 'addToBasket': return addTicket(state, action.payload);
+            if (!state.schedule.some(item => item.id === action.payload)) return state;
+            return { ...state, selectedSession: action.payload };
+        case 'addToBasket': return toggleTicket(state, action.payload);
         case 'removeFromBasket': return removeTicket(state, action.payload);
         case 'setContacts':
             return validateOrder({

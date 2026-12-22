@@ -4,7 +4,7 @@ WORKDIR /app
 
 COPY package*.json ./
 
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci --prefer-offline --no-audit --no-fund --maxsockets=5 --fetch-retries=4 --fetch-retry-mintimeout=3000 --fetch-retry-maxtimeout=20000
 
 COPY . .
 

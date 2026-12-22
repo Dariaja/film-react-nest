@@ -6,11 +6,10 @@ import {
   PrimaryGeneratedColumn,
   Relation,
 } from 'typeorm';
-import { ScheduleDto } from '../dto/films.dto';
 import { Film } from './film.entity';
 
 @Entity('schedules')
-export class Schedule implements ScheduleDto {
+export class Schedule {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

@@ -37,6 +37,10 @@ jobs:
         working-directory: backend
         run: npm test -- --runInBand
 
+      - name: Test frontend booking state
+        working-directory: frontend
+        run: npm test
+
       - name: Run HTTP tests
         working-directory: backend
         run: npm run test:e2e -- --runInBand
